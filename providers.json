@@ -1,1 +1,1 @@
-{"jp":{"appVersion":"7.1.0","assetHost":"cf2d2388","provenance":"Observed from official game-version endpoint during local metadata-only probe, 2026-10-22; version-scoped fallback for hosted runner discovery restrictions."}}
+{"jp":{"assetHost":"cf2d2388","provenance":"Confirmed by the official game-version response and signed Android asset index for app 7.1.1. The fallback host must serve the requested asset version and hash."}}

@@ -2,11 +2,53 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'scripts'))
 import device_sources as sources
 
 class MetadataSourceTests(unittest.TestCase):
+    def test_japanese_host_fallback_requires_current_asset_index(self):
+        version = {'appVersion': '7.1.1', 'appHash': 'app-hash',
+                   'assetVersion': '7.1.0.100', 'assetHash': 'asset-hash'}
+        expected_index_path = '/api/version/7.1.0.100/asset-hash/os/android'
+        for discovery_status, index_status, expected_host in (
+            (200, 200, 'discovered-host'),
+            (403, 200, 'known-host'),
+            (403, 404, 'known-host'),
+            (500, None, None),
+        ):
+            with self.subTest(discovery_status=discovery_status, index_status=index_status):
+                source = sources.Source.__new__(sources.Source)
+                source.region, source.version = 'jp', version
+                source.session = sources.requests.Session()
+                discovery = sources.requests.Response()
+                discovery.status_code = discovery_status
+                index_response = sources.requests.Response()
+                index_response.status_code = index_status
+                discovery_result = ((b'version', {}) if discovery_status == 200 else
+                                    sources.requests.HTTPError(response=discovery))
+                index_result = ((b'index', {}) if index_status == 200 else
+                                sources.requests.HTTPError(response=index_response))
+                bundles = {'character/model': {}}
+                decoded = {b'version': {'assetbundleHostHash': 'discovered-host'},
+                           b'index': {'bundles': bundles}}
+                with (patch.object(sources, 'get', side_effect=[(b'', {'Set-Cookie': 'signed'}),
+                                                               discovery_result, index_result]) as get,
+                      patch.object(sources, 'read', return_value={'jp': {'assetHost': 'known-host'}}),
+                      patch.object(source, 'unpack', side_effect=decoded.__getitem__)):
+                    if index_status == 200:
+                        self.assertEqual(source.index(), bundles)
+                    else:
+                        with self.assertRaises(sources.requests.HTTPError) as caught:
+                            source.index()
+                        self.assertEqual(caught.exception.response.status_code, index_status or discovery_status)
+                    self.assertEqual(get.call_count, 3 if expected_host else 2)
+                    if expected_host:
+                        self.assertEqual(get.call_args.args[1],
+                                         f'https://production-{expected_host}-assetbundle-info.sekai.colorfulpalette.org'
+                                         + expected_index_path)
+
     def test_dependency_closure_rejects_missing_cycles_and_traversal(self):
         index = {'model': {'dependencies': ['shared']}, 'shared': {}}
         self.assertEqual(sources.dependencies(index, ['model', 'shared']), ['model', 'shared'])

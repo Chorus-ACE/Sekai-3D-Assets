@@ -62,11 +62,16 @@ class Source:
             if region == 'jp':
                 _, headers = get(self.session, 'https://issue.sekai.colorfulpalette.org/api/signature', method='POST')
                 self.session.headers['Cookie'] = headers['Set-Cookie']
-                known = read(ROOT / 'providers.json', {}).get('jp', {})
-                if known.get('appVersion') == v['appVersion']:
-                    host = known['assetHost']
-                else:
-                    host = self.unpack(get(self.session, f"https://game-version.sekai.colorfulpalette.org/{v['appVersion']}/{v['appHash']}")[0])['assetbundleHostHash']
+                version_url = f"https://game-version.sekai.colorfulpalette.org/{v['appVersion']}/{v['appHash']}"
+                try:
+                    game = self.unpack(get(self.session, version_url)[0])
+                    host = game['assetbundleHostHash']
+                except requests.HTTPError as error:
+                    if error.response.status_code != 403:
+                        raise
+                    host = read(ROOT / 'providers.json', {}).get('jp', {}).get('assetHost')
+                    if not host:
+                        raise
                 origin = f'https://production-{host}-assetbundle'
                 suffix = '.sekai.colorfulpalette.org'
                 index_suffix = f"{v['assetVersion']}/{v['assetHash']}/os/android"
