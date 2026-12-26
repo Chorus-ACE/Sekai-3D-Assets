@@ -14,9 +14,17 @@ for the SDK flow, limits, integrity contract and bounded test commands.
 
 `viewer/native-main.ts` uses the original Haruki composer/material/physics runtime
 with a native scene adapter. Drag to rotate/pan; pinch or scroll to zoom. Native
-character-inspector controls provide zoom and reset. Camera bounds are 50–300%.
+character-inspector controls provide zoom, camera reset, lighting rotation,
+shadow strength, rim light and an optional solid background. Lighting and
+background changes persist across wardrobe switches for the current session
+and can be reset independently of the camera. Camera bounds are 50–300%.
 Wardrobe switches preserve the view; character changes reset it. Light/dark themes
 and full-screen backgrounds retain default framing within the safe area.
+
+The face follows the model animation by default. The inspector offers only
+expression presets whose required channels are present on the current model.
+Intensity blends those poses with the active animation, leaving gaze and body
+motion untouched. Returning to automatic mode restores the current frame.
 
 Set up the pinned Haruki engine and apply the rendering patches, then build:
 

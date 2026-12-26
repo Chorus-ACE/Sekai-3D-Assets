@@ -1,0 +1,50 @@
+--- a/engine/src/engine/Haruki3DEngine.ts
++++ b/engine/src/engine/Haruki3DEngine.ts
+@@ -2094,13 +2094,23 @@
+     return this.getAnimationSnapshot();
+   }
+ 
+-  updatePreviewLight(next: PreviewLightState) {
++  private lightYawOffset = 0;
++  private solidBackground: number | null = null;
++
++  setSolidBackground(rgb: number | null) {
++    if (this.solidBackground === rgb) return;
++    this.solidBackground = rgb;
++    this.updateCaptureBackgroundTexture(this.viewportWidth || undefined, this.viewportHeight || undefined);
++  }
++
++  updatePreviewLight(next: PreviewLightState, yawOffset = 0) {
++    this.lightYawOffset = yawOffset;
+     this.previewLightBase = { ...next };
+     this.applyPreviewLightForCameraRoot();
+   }
+ 
+   private applyPreviewLightForCameraRoot() {
+-    const yaw = THREE.MathUtils.degToRad(this.cameraRootYawDegrees);
++    const yaw = THREE.MathUtils.degToRad(this.cameraRootYawDegrees + this.lightYawOffset);
+     const directional = new THREE.Vector3(
+       this.previewLightBase.x,
+       this.previewLightBase.y,
+@@ -2126,7 +2136,7 @@
+   private getCameraRootFaceShadowLightDirection() {
+     return COSTUME_SHOP_FACE_SHADOW_LIGHT_DIRECTION.clone().applyAxisAngle(
+       COSTUME_SHOP_CAMERA_ROOT_AXIS,
+-      THREE.MathUtils.degToRad(this.cameraRootYawDegrees)
++      THREE.MathUtils.degToRad(this.cameraRootYawDegrees + this.lightYawOffset)
+     );
+   }
+ 
+@@ -2665,6 +2675,12 @@
+   }
+ 
+   private updateCaptureBackgroundTexture(width?: number, height?: number) {
++    if (this.solidBackground !== null) {
++      this.captureBackgroundTexture?.dispose();
++      this.captureBackgroundTexture = null;
++      this.scene.background = new THREE.Color(this.solidBackground);
++      return;
++    }
+     const viewport = this.container ?? this.renderer.domElement;
+     const textureWidth = Math.max(
+       Math.round(width ?? viewport.clientWidth),

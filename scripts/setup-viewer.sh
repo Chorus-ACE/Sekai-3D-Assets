@@ -14,7 +14,9 @@ for patch_file in patches/*.patch; do
   if git -C "$target" apply --check "$PWD/$patch_file" 2>/dev/null; then
     git -C "$target" apply "$PWD/$patch_file"
   else
-    git -C "$target" apply --reverse --check "$PWD/$patch_file"
+    # Later patches insert lines next to earlier additions. Ignore surrounding
+    # context only when verifying that the patch is already present.
+    git -C "$target" apply --reverse --check -C0 "$PWD/$patch_file"
   fi
 done
 npm --prefix "$target/engine" ci --ignore-scripts --no-audit --no-fund
